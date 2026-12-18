@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SetupForge Lite Pro — 3D Room, PC & FPS</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --card: #1f2630;
+    --border: #30363d;
+    --accent: #3b82f6;
+    --text: #f0f6fc;
+    --muted: #8b949e;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    height: 52px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .brand svg { width: 22px; height: 22px; color: var(--accent); }
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger { background: rgba(239,68,68,.15); border-color: var(--err); color: #fca5a5; }
+  .badge {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 99px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--ok);
+    font-weight: 600;
+  }
+  #workspace { position: relative; flex: 1; display: flex; overflow: hidden; }
+  #canvas-container {
+    flex: 1;
+    position: relative;
+    background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+    touch-action: none;
+  }
+  #hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .hud-pill {
+    background: rgba(22, 27, 34, 0.88);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--text);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  #inspector {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 225px;
+    background: rgba(22, 27, 34, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    z-index: 15;
+    display: none;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+  #inspector.active { display: block; }
+  #inspector h4 { font-size: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .ctrl-row { margin-bottom: 8px; }
+  .ctrl-row label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .ctrl-row input[type=range] { width: 100%; accent-color: var(--accent); }
+  .color-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .swatch { width: 22px; height: 22px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+  .swatch.active { border-color: #fff; }
+  #drawer {
+    width: 355px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: #11161d;
+  }
+  .tab {
+    padding: 10px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .tab svg { width: 17px; height: 17px; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  .cat-bar {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .cat-bar::-webkit-scrollbar { height: 4px; }
+  .cat-bar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .cat-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .cat-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cat-btn svg { width: 14px; height: 14px; }
+  #search-box { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  #search-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    outline: none;
+  }
+  #panel-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .item-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .item-card:hover { border-color: var(--accent); }
+  .item-info { min-width: 0; }
+  .item-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .item-price { font-size: 12px; font-weight: 700; color: #93c5fd; white-space: nowrap; }
+  .budget-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .budget-row { display: flex; gap: 6px; margin-top: 6px; }
+  .budget-row input, .budget-row select {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .alert-box {
+    font-size: 11px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(34,197,94,.12);
+    border: 1px solid rgba(34,197,94,.3);
+    color: #86efac;
+  }
+  .fps-game {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .fps-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+  .fps-num { font-size: 13px; font-weight: 800; color: #60a5fa; }
+  .fps-bar-bg { width: 100%; height: 7px; background: #0f172a; border-radius: 99px; overflow: hidden; }
+  .fps-bar-fill { height: 100%; border-radius: 99px; transition: width .25s ease; }
+  .fps-sub { font-size: 10px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+  @media (max-width: 820px) {
+    #workspace { flex-direction: column; }
+    #drawer { width: 100%; height: 45vh; border-left: none; border-top: 1px solid var(--border); }
+    #inspector { width: 195px; top: 46px; right: 6px; max-height: 38vh; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    <span>SetupForge <span style="color:var(--accent)">Pro</span></span>
+  </div>
+  <div class="top-actions">
+    <span class="badge" id="fps-badge">60 FPS</span>
+    <span class="badge" id="total-badge" style="color:#93c5fd">0 €</span>
+    <button class="btn" id="btn-cables" title="Mostrar u ocultar cables">Cables: ON</button>
+    <button class="btn" id="btn-view" title="Cambiar vista 3D/2D">2D/3D</button>
+    <button class="btn danger" id="btn-reset" title="Reiniciar escena">Reset</button>
+  </div>
+</header>
+
+<div id="workspace">
+  <div id="canvas-container">
+    <div id="hud">
+      <div class="hud-pill" id="hud-count">0 objetos</div>
+      <div class="hud-pill" id="hud-power">0 W</div>
+      <div class="hud-pill" id="hud-focus-pc">Enfocar PC</div>
+    </div>
+
+    <div id="inspector">
+      <h4>
+        <span id="insp-name">Objeto</span>
+        <button class="btn" id="insp-close" style="padding:2px 6px">✕</button>
+      </h4>
+      <div class="ctrl-row"><label>Posición X <span id="val-x">0</span> m</label><input type="range" id="ctrl-x" min="-4" max="4" step="0.05"></div>
+      <div class="ctrl-row"><label>Posición Z <span id="val-z">0</span> m</label><input type="range" id="ctrl-z" min="-4" max="4" step="0.05"></div>
+      <div class="ctrl-row"><label>Altura Y <span id="val-y">0</span> m</label><input type="range" id="ctrl-y" min="0" max="2.5" step="0.02"></div>
+      <div class="ctrl-row"><label>Rotación <span id="val-rot">0</span>°</label><input type="range" id="ctrl-rot" min="0" max="360" step="5"></div>
+      <div class="ctrl-row"><label>Color / Acabado</label><div class="color-row" id="color-swatches"></div></div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button class="btn" id="btn-dup" style="flex:1">Duplicar</button>
+        <button class="btn danger" id="btn-del" style="flex:1">Borrar</button>
+      </div>
+    </div>
+  </div>
+
+  <aside id="drawer">
+    <div class="tabs">
+      <div class="tab active" data-tab="space">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        Espacio
+      </div>
+      <div class="tab" data-tab="hardware">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+        PC & HW
+      </div>
+      <div class="tab" data-tab="perf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+        Rendimiento
+      </div>
+      <div class="tab" data-tab="room">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M4 20V4m0 16 16-16"/></svg>
+        Cuarto
+      </div>
+    </div>
+
+    <div class="cat-bar" id="cat-bar"></div>
+    <div id="search-box"><input type="text" id="search-input" placeholder="Buscar marca, mesa, RTX, silla, cama..."></div>
+    <div id="panel-content"></div>
+  </aside>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const ICONS = {
+  desk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h18v2H3zM5 10v9M19 10v9"/></svg>',
+  chair: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v7H7zM5 11h14v3H5zM12 14v5M8 19h8"/></svg>',
+  bed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h18v8H3zM3 18v2M21 18v2M5 10V7a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3"/></svg>',
+  shelf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16"/></svg>',
+  tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  fridge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 10h14M9 6v2M9 13v3"/></svg>',
+  plant: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 15h10l-1.5 6h-7z"/><path d="M12 15V8M12 11c-3 0-5-2-5-5 3 0 5 2 5 5zm0-2c3 0 5-2 5-5-3 0-5 2-5 5z"/></svg>',
+  pc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="2.5"/><path d="M9 7h6"/></svg>',
+  monitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>',
+  periph: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="14" height="9" rx="1.5"/><rect x="18" y="8" width="4" height="7" rx="2"/></svg>',
+  gpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="1.5"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/></svg>',
+  cpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1"/><rect x="9" y="9" width="6" height="6"/></svg>'
+};
+
+const PALETTE = [
+  { name: 'Blanco Puro', hex: 0xf1f5f9 },
+  { name: 'Negro Mate', hex: 0x1e293b },
+  { name: 'Roble Claro', hex: 0xc29b6c },
+  { name: 'Nogal Oscuro', hex: 0x5c3d2e },
+  { name: 'Gris Grafito', hex: 0x475569 },
+  { name: 'Azul RGB', hex: 0x3b82f6 },
+  { name: 'Verde Menta', hex: 0x10b981 },
+  { name: 'Rojo Gaming', hex: 0xef4444 }
+];
+
+const GAMES = [
+  { name: 'Fortnite (Comp)', base1080: 210, base1440: 145 },
+  { name: 'Valorant', base1080: 360, base1440: 280 },
+  { name: 'CS2', base1080: 260, base1440: 185 },
+  { name: 'Warzone', base1080: 115, base1440: 85 },
+  { name: 'GTA VI / V (Alto)', base1080: 105, base1440: 76 },
+  { name: 'Cyberpunk 2077', base1080: 78, base1440: 54 }
+];
+
+function getGpuScore(name = '') {
+  const n = name.toUpperCase();
+  if (n.includes('5090')) return 2.45;
+  if (n.includes('5080')) return 1.95;
+  if (n.includes('5070') || n.includes('9070')) return 1.55;
+  if (n.includes('4070') || n.includes('7800')) return 1.42;
+  if (n.includes('4060 TI') || n.includes('7700')) return 1.2;
+  if (n.includes('5060')) return 1.15;
+  if (n.includes('4060')) return 1.0;
+  if (n.includes('7600')) return 0.94;
+  if (n.includes('5050')) return 0.86;
+  return 1.0;
+}
+
+function getCpuScore(name = '') {
+  const n = name.toUpperCase();
+  if (n.includes('9800X3D') || n.includes('9950X')) return 1.28;
+  if (n.includes('7800X3D') || n.includes('7700X3D')) return 1.2;
+  if (n.includes('14700') || n.includes('265K')) return 1.14;
+  if (n.includes('14600')) return 1.08;
+  if (n.includes('7600')) return 1.02;
+  if (n.includes('5600') || n.includes('12400')) return 0.9;
+  return 1.0;
+}
+
+function buildCatalog() {
+  const space = [], hw = [];
+  const deskBases = [
+    ['IKEA Alex/Lagkapten', 1.4, 0.65, 0.74, 149],
+    ['IKEA Karlby Nogal', 1.86, 0.64, 0.74, 249],
+    ['Secretlab Magnus Pro', 1.5, 0.7, 0.75, 799],
+    ['FlexiSpot E7 Elevable', 1.6, 0.75, 0.75, 499],
+    ['Escritorio en L Gamer', 1.6, 1.2, 0.74, 199]
+  ];
+  const finishes = [['Blanco', 0xf1f5f9], ['Negro', 0x1e293b], ['Roble', 0xc29b6c], ['Nogal', 0x5c3d2e]];
+  deskBases.forEach(([name, w, d, h, p], i) => finishes.forEach(([fn, col]) => {
+    space.push({ id: `desk_${i}_${fn}`, cat: 'desk', name: `${name} (${fn})`, brand: name.split(' ')[0], w, d, h, price: p, color: col, kind: 'desk' });
+  }));
+  [['Secretlab Titan Evo', 549], ['Herman Miller Aeron', 1499], ['Corsair TC100 Relaxed', 219], ['IKEA Markus', 179], ['Drift DR300', 229]]
+    .forEach(([name, p], i) => [['Negro', 0x1e293b], ['Blanco', 0xe2e8f0]].forEach(([fn, col]) => {
+      space.push({ id: `chair_${i}_${fn}`, cat: 'chair', name: `${name} ${fn}`, brand: name.split(' ')[0], w: 0.65, d: 0.65, h: 1.25, price: p, color: col, kind: 'chair' });
+    }));
+  [['Cama Individual Malm', 1.0, 2.0, 0.45, 199], ['Cama Matrimonio Malm', 1.55, 2.05, 0.48, 299]]
+    .forEach(([name, w, d, h, p], i) => finishes.forEach(([fn, col]) => {
+      space.push({ id: `bed_${i}_${fn}`, cat: 'bed', name: `${name} (${fn})`, brand: 'IKEA', w, d, h, price: p, color: col, kind: 'bed' });
+    }));
+  [['Kallax 2x2', 0.77, 0.39, 0.77, 49], ['Billy Alta', 0.8, 0.28, 2.02, 59], ['Estantería Pared', 1.1, 0.26, 0.05, 29]]
+    .forEach(([name, w, d, h, p], i) => finishes.forEach(([fn, col]) => {
+      space.push({ id: `shelf_${i}_${fn}`, cat: 'shelf', name: `IKEA ${name} ${fn}`, brand: 'IKEA', w, d, h, price: p, color: col, kind: name.includes('Pared') ? 'wall_shelf' : 'shelf' });
+    }));
+  [['LG OLED C4 48"', 1.07, 1099], ['Samsung S90D 55"', 1.22, 1299], ['Xiaomi TV A Pro 43"', 0.96, 299]]
+    .forEach(([name, w, p], i) => space.push({ id: `tv_${i}`, cat: 'tv', name, brand: name.split(' ')[0], w, d: 0.08, h: w * 0.58, price: p, color: 0x0f172a, kind: 'tv' }));
+  [['Mini Nevera Gaming', 199], ['Midea Mini 47L Blanca', 135]]
+    .forEach(([name, p], i) => space.push({ id: `fridge_${i}`, cat: 'fridge', name, brand: name.split(' ')[0], w: 0.44, d: 0.47, h: 0.51, price: p, color: i === 1 ? 0xf1f5f9 : 0x1e293b, kind: 'fridge' }));
+  [['Monstera XL', 0.55, 45], ['Ficus Lyrata', 1.1, 69], ['Sansevieria', 0.65, 29]]
+    .forEach(([name, h, p], i) => [['Blanca', 0xf1f5f9], ['Terracota', 0xb45309]].forEach(([pot, col]) => {
+      space.push({ id: `plant_${i}_${pot}`, cat: 'plant', name: `${name} (${pot})`, brand: 'Decor', w: 0.32, d: 0.32, h, price: p, color: col, kind: 'plant' });
+    }));
+
+  [['FOIFKIN F600 Blanco', 109, 0xf1f5f9], ['Lian Li O11 Dynamic Mini V2', 119, 0xf1f5f9], ['Lian Li O11 Vision', 159, 0xf1f5f9],
+   ['NZXT H6 Flow Blanco', 109, 0xf1f5f9], ['NZXT H9 Flow Negro', 169, 0x1e293b], ['Corsair 6500X Blanco', 189, 0xf1f5f9],
+   ['Hyte Y70 Touch', 379, 0xf1f5f9], ['Montech King 95 Pro', 139, 0xf1f5f9]]
+    .forEach(([name, p, col], i) => hw.push({ id: `case_${i}`, cat: 'pc', name, brand: name.split(' ')[0], price: p, watts: 15, color: col, kind: 'pc' }));
+
+  [['ASUS VY279HGR 27" 120Hz', 0.61, 139], ['LG UltraGear 27" 240Hz', 0.61, 329], ['Samsung Odyssey G6 27" 240Hz', 0.61, 449],
+   ['AOC 24G4X 24" 180Hz', 0.54, 149], ['BenQ Zowie XL2566K 360Hz', 0.57, 649]]
+    .forEach(([name, w, p], i) => {
+      hw.push({ id: `mon_${i}_std`, cat: 'monitor', name: `${name} (Peana)`, brand: name.split(' ')[0], w, price: p, watts: 32, color: 0x1e293b, kind: 'monitor', arm: false });
+      hw.push({ id: `mon_${i}_arm`, cat: 'monitor', name: `${name} + Brazo VESA`, brand: name.split(' ')[0], w, price: p + 45, watts: 32, color: 0x1e293b, kind: 'monitor', arm: true });
+    });
+
+  [['AJAZZ NK61 Blanco 60%', 39, 0xf1f5f9], ['Wooting 60HE+', 189, 0x1e293b], ['Corsair K70 Core Blanco', 99, 0xf1f5f9]]
+    .forEach(([name, p, col], i) => hw.push({ id: `kb_${i}`, cat: 'periph', name, brand: name.split(' ')[0], price: p, watts: 5, color: col, kind: 'keyboard' }));
+  [['ATTACK SHARK X8SE Blanco', 35, 0xf1f5f9], ['Logitech G Pro X Superlight 2', 149, 0xf1f5f9], ['Razer Viper V3 Pro', 169, 0x1e293b]]
+    .forEach(([name, p, col], i) => hw.push({ id: `ms_${i}`, cat: 'periph', name, brand: name.split(' ')[0], price: p, watts: 2, color: col, kind: 'mouse' }));
+  [['Mousepad XXL Blanco', 24, 0xf1f5f9], ['Mousepad XXL Negro', 22, 0x1e293b]]
+    .forEach(([name, p, col], i) => hw.push({ id: `pad_${i}`, cat: 'periph', name, brand: 'Pad', price: p, watts: 0, color: col, kind: 'mousepad' }));
+
+  [['NVIDIA RTX 4060 8GB', 299, 115], ['NVIDIA RTX 4060 Ti 16GB', 449, 165], ['NVIDIA RTX 5050 8GB', 249, 105],
+   ['NVIDIA RTX 5060 12GB', 349, 145], ['NVIDIA RTX 5070 12GB', 599, 220], ['NVIDIA RTX 5080 16GB', 1099, 360],
+   ['NVIDIA RTX 5090 32GB', 2199, 575], ['NVIDIA RTX 4070 Super', 619, 220], ['AMD RX 7600 8GB', 269, 165],
+   ['AMD RX 7800 XT 16GB', 499, 263], ['AMD RX 9070 XT 16GB', 649, 304]]
